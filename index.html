@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SAMS</title>
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#8ed0f7">
   <meta name="apple-mobile-web-app-title" content="SAMS">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icons/favicon-48.png">
@@ -19,9 +19,20 @@
     .bar button { padding: 7px 14px; border-radius: 6px; border: 1px solid #111; background: #111; color: #fff; font: inherit; }
     .bar button.plain { background: #fff; color: #111; }
     iframe { flex: 1; width: 100%; border: 0; }
+    #splash { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; overflow: hidden; background: linear-gradient(145deg, #d9f2ff, #5bb8f0); transition: opacity .5s; }
+    #splash.done { opacity: 0; pointer-events: none; }
+    #splash i { position: absolute; border-radius: 50%; background: rgba(255,255,255,.4); animation: float 6s ease-in-out infinite alternate; }
+    #splash i:nth-of-type(1) { width: 60vmin; height: 60vmin; top: -15vmin; left: -15vmin; }
+    #splash i:nth-of-type(2) { width: 45vmin; height: 45vmin; right: -10vmin; top: 20%; background: rgba(124,108,242,.22); animation-delay: -2s; }
+    #splash i:nth-of-type(3) { width: 55vmin; height: 55vmin; bottom: -18vmin; left: 20%; background: rgba(45,212,191,.25); animation-delay: -4s; }
+    #splash img { position: relative; width: 128px; height: 128px; border-radius: 30px; box-shadow: 0 12px 32px rgba(11,42,69,.25); animation: pulse 1.6s ease-in-out infinite; }
+    @keyframes float { to { transform: translate(6vmin, 8vmin) scale(1.12); } }
+    @keyframes pulse { 50% { transform: scale(1.06); } }
+    @media (prefers-reduced-motion: reduce) { #splash i, #splash img { animation: none; } }
   </style>
 </head>
 <body>
+  <div id="splash" aria-hidden="true"><i></i><i></i><i></i><img src="icons/icon-512.png" alt=""></div>
   <div class="bar" id="offline" role="status" hidden><span>No internet connection. Attendance cannot be sent until you are back online.</span></div>
   <div class="bar" id="install" hidden>
     <span id="installText">Install SAMS on this device.</span>
@@ -32,6 +43,9 @@
   <script src="config.js"></script>
   <script>
     const $ = id => document.getElementById(id);
+    const ready = () => $('splash').classList.add('done');
+    $('app').addEventListener('load', ready);
+    setTimeout(ready, 12000);
     $('app').src = window.SAMS_APP_URL;
 
     const net = () => { $('offline').hidden = navigator.onLine; };
