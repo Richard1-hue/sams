@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SAMS</title>
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-title" content="SAMS">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/favicon-48.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; overflow: hidden; background: #fff; font-family: system-ui, sans-serif; }
+    body { display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+    .bar { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #ddd; color: #111; font-size: 14px; }
+    .bar[hidden] { display: none; }
+    .bar span { flex: 1; }
+    .bar button { padding: 7px 14px; border-radius: 6px; border: 1px solid #111; background: #111; color: #fff; font: inherit; }
+    .bar button.plain { background: #fff; color: #111; }
+    iframe { flex: 1; width: 100%; border: 0; }
+  </style>
+</head>
+<body>
+  <div class="bar" id="offline" role="status" hidden><span>No internet connection. Attendance cannot be sent until you are back online.</span></div>
+  <div class="bar" id="install" hidden>
+    <span id="installText">Install SAMS on this device.</span>
+    <button type="button" id="installBtn">Install</button>
+    <button type="button" class="plain" id="laterBtn">Not now</button>
+  </div>
+  <iframe id="app" title="SAMS" allow="fullscreen; microphone; clipboard-write"></iframe>
+  <script src="config.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    $('app').src = window.SAMS_APP_URL;
+
+    const net = () => { $('offline').hidden = navigator.onLine; };
+    addEventListener('online', net); addEventListener('offline', net); net();
+
+    const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    let prompt = null;
+    addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; if (!installed) $('install').hidden = false; });
+    addEventListener('appinstalled', () => { $('install').hidden = true; });
+    $('installBtn').onclick = async () => { $('install').hidden = true; if (prompt) { prompt.prompt(); await prompt.userChoice; prompt = null; } };
+    $('laterBtn').onclick = () => { $('install').hidden = true; };
+
+    // iPhone and iPad have no install button, so show the steps instead.
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (ios && !installed) {
+      $('installText').textContent = 'To install SAMS: tap Share, then "Add to Home Screen".';
+      $('installBtn').hidden = true; $('install').hidden = false;
+    }
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  </script>
+</body>
+</html>
