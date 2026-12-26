@@ -19,20 +19,37 @@
     .bar button { padding: 7px 14px; border-radius: 6px; border: 1px solid #111; background: #111; color: #fff; font: inherit; }
     .bar button.plain { background: #fff; color: #111; }
     iframe { flex: 1; width: 100%; border: 0; }
-    #splash { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; overflow: hidden; background: linear-gradient(145deg, #d9f2ff, #5bb8f0); transition: opacity .5s; }
-    #splash.done { opacity: 0; pointer-events: none; }
-    #splash i { position: absolute; border-radius: 50%; background: rgba(255,255,255,.4); animation: float 6s ease-in-out infinite alternate; }
-    #splash i:nth-of-type(1) { width: 60vmin; height: 60vmin; top: -15vmin; left: -15vmin; }
-    #splash i:nth-of-type(2) { width: 45vmin; height: 45vmin; right: -10vmin; top: 20%; background: rgba(124,108,242,.22); animation-delay: -2s; }
-    #splash i:nth-of-type(3) { width: 55vmin; height: 55vmin; bottom: -18vmin; left: 20%; background: rgba(45,212,191,.25); animation-delay: -4s; }
-    #splash img { position: relative; width: 128px; height: 128px; border-radius: 30px; box-shadow: 0 12px 32px rgba(11,42,69,.25); animation: pulse 1.6s ease-in-out infinite; }
-    @keyframes float { to { transform: translate(6vmin, 8vmin) scale(1.12); } }
-    @keyframes pulse { 50% { transform: scale(1.06); } }
-    @media (prefers-reduced-motion: reduce) { #splash i, #splash img { animation: none; } }
+    #splash { position: fixed; inset: 0; z-index: 2; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #f4f9ff; transition: opacity .9s ease, visibility .9s; }
+    #splash.done { opacity: 0; visibility: hidden; pointer-events: none; }
+    /* Soft colour clouds: the gradient fades to nothing, so there is no visible edge. */
+    #splash i { position: absolute; width: 130vmax; height: 130vmax; margin: -65vmax; border-radius: 50%; will-change: transform; animation: drift 9s ease-in-out infinite alternate;
+      background: radial-gradient(closest-side, rgba(var(--c), .44), rgba(var(--c), .24) 35%, rgba(var(--c), .08) 65%, rgba(var(--c), 0)); }
+    #splash i:nth-of-type(1) { --c: 66,133,244; left: 8%; top: 12%; }
+    #splash i:nth-of-type(2) { --c: 234,67,127; left: 95%; top: 22%; animation-delay: -3s; animation-duration: 11s; }
+    #splash i:nth-of-type(3) { --c: 251,188,5; left: 90%; top: 90%; animation-delay: -5s; }
+    #splash i:nth-of-type(4) { --c: 52,168,83; left: 6%; top: 85%; animation-delay: -7s; animation-duration: 12s; }
+    .brand { position: relative; text-align: center; color: #0b2a45; animation: rise .9s ease both; }
+    .brand img { width: 128px; height: 128px; border-radius: 30px; box-shadow: 0 16px 40px rgba(11,42,69,.18); animation: breathe 2.8s ease-in-out infinite; }
+    .brand h1 { margin-top: 18px; font-size: 30px; letter-spacing: 6px; padding-left: 6px; }
+    .brand p { margin-top: 4px; font-size: 13px; opacity: .75; }
+    .dots { margin-top: 22px; display: flex; gap: 8px; justify-content: center; }
+    .dots b { width: 9px; height: 9px; border-radius: 50%; background: #4285f4; animation: hop 1.2s ease-in-out infinite; }
+    .dots b:nth-child(2) { background: #ea437f; animation-delay: .15s; }
+    .dots b:nth-child(3) { background: #fbbc05; animation-delay: .3s; }
+    .dots b:nth-child(4) { background: #34a853; animation-delay: .45s; }
+    #copyright { position: absolute; left: 16px; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); text-align: center; font-size: 12px; color: #0b2a45; opacity: .75; }
+    @keyframes drift { to { transform: translate3d(9vmin, 7vmin, 0) scale(1.15); } }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+    @keyframes breathe { 50% { transform: scale(1.045); } }
+    @keyframes hop { 30% { transform: translateY(-7px); } 60% { transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { #splash i, .brand, .brand img, .dots b { animation: none; } }
   </style>
 </head>
 <body>
-  <div id="splash" aria-hidden="true"><i></i><i></i><i></i><img src="icons/icon-512.png" alt=""></div>
+  <div id="splash" role="status" aria-label="SAMS is loading"><i></i><i></i><i></i><i></i>
+    <div class="brand"><img src="icons/icon-512.png" alt=""><h1>SAMS</h1><p>School Attendance Management System</p><div class="dots" aria-hidden="true"><b></b><b></b><b></b><b></b></div></div>
+    <div id="copyright"></div>
+  </div>
   <div class="bar" id="offline" role="status" hidden><span>No internet connection. Attendance cannot be sent until you are back online.</span></div>
   <div class="bar" id="install" hidden>
     <span id="installText">Install SAMS on this device.</span>
@@ -43,7 +60,11 @@
   <script src="config.js"></script>
   <script>
     const $ = id => document.getElementById(id);
-    const ready = () => $('splash').classList.add('done');
+    $('copyright').textContent = '\u00a9 ' + new Date().getFullYear() + ' ' + (window.SAMS_SCHOOL || 'SAMS') + '. All rights reserved.';
+
+    // Keep the start screen up briefly so it never just flashes past.
+    const started = Date.now();
+    const ready = () => setTimeout(() => $('splash').classList.add('done'), Math.max(0, 2000 - (Date.now() - started)));
     $('app').addEventListener('load', ready);
     setTimeout(ready, 12000);
     $('app').src = window.SAMS_APP_URL;
